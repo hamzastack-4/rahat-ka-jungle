@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Jungle Safari - Tang Karo</title>
+<style>
+:root{--hud:rgba(10,30,15,.62);--hudtx:#f3fff0;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--hud:rgba(0,0,0,.65);color-scheme:dark}}
+:root[data-theme="dark"]{--hud:rgba(0,0,0,.65);color-scheme:dark}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;background:#0f2a14;overflow:hidden;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+#scene{position:relative;width:100%;height:100%;overflow:hidden;touch-action:none;background:linear-gradient(#7ec8f2 0%,#bfe9ff 38%,#cfeab0 50%,#5fa83a 51%,#3f8a2a 70%,#2b6a1f 100%)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) #scene{background:linear-gradient(#0c1a3a 0%,#27456e 38%,#476a50 50%,#2a5a22 51%,#1f4a19 70%,#143a12 100%)}}
+.sun{position:absolute;top:6%;right:9%;font-size:64px;filter:drop-shadow(0 0 30px #ffd84d)}
+.cl{position:absolute;font-size:70px;opacity:.9;animation:drift 70s linear infinite}
+@keyframes drift{from{transform:translateX(-20vw)}to{transform:translateX(120vw)}}
+.hill{position:absolute;left:-10%;width:120%;border-radius:50% 50% 0 0;background:radial-gradient(ellipse at 50% 0,#4f9a3d,#2f7430)}
+.o{position:absolute;pointer-events:none;line-height:1}
+.leaf{position:absolute;top:-30px;font-size:22px;animation:fall linear infinite;pointer-events:none;z-index:9500;opacity:.85}
+@keyframes fall{to{transform:translate(60px,110vh) rotate(540deg)}}
+.a{position:absolute;left:0;top:0;width:80px;height:80px;transform-origin:50% 100%;pointer-events:none}
+.sh{position:absolute;left:12px;bottom:-4px;width:56px;height:12px;border-radius:50%;background:rgba(0,0,0,.35);filter:blur(2px)}
+.m{position:absolute;inset:0;display:flex;align-items:flex-end;justify-content:center}
+.em{font-size:72px;line-height:1;display:inline-block;filter:drop-shadow(0 4px 3px rgba(0,0,0,.3))}
+.bub{position:absolute;bottom:92px;left:50%;transform:translateX(-50%) scale(.7);background:#fff;color:#1b2b1b;font-size:13px;font-weight:700;padding:3px 10px;border-radius:12px;opacity:0;white-space:nowrap;transition:.15s;box-shadow:0 2px 6px rgba(0,0,0,.3)}
+.bub.on{opacity:1;transform:translateX(-50%) scale(1)}
+.bd{position:absolute;top:-6px;right:-4px;font-size:26px;opacity:0}
+.bd.on{opacity:1}
+#hud{position:absolute;top:10px;left:10px;right:10px;z-index:9999;display:flex;gap:10px;justify-content:space-between;align-items:flex-start;pointer-events:none}
+#hud>*{pointer-events:auto;background:var(--hud);color:var(--hudtx);border-radius:14px;padding:8px 12px;font-size:.85rem;backdrop-filter:blur(4px)}
+#hud b{font-size:1rem}
+#mute{border:0;cursor:pointer;font:inherit}
+@keyframes shake{0%,100%{transform:translateX(0) rotate(0)}20%{transform:translateX(-12px) rotate(-12deg)}40%{transform:translateX(12px) rotate(12deg)}60%{transform:translateX(-8px) rotate(-8deg)}80%{transform:translateX(8px) rotate(8deg)}}
+@keyframes hop{0%,100%{transform:translateY(0)}30%{transform:translateY(-40px) scale(1.05,.95)}60%{transform:translateY(0) scale(1.12,.88)}80%{transform:translateY(-14px)}}
+@keyframes spinY{to{transform:rotateY(360deg)}}
+@keyframes wob{0%,100%{transform:rotate(0)}25%{transform:rotate(-22deg)}75%{transform:rotate(22deg)}}
+@keyframes zoom{0%,100%{transform:scale(1)}50%{transform:scale(1.4)}}
+@keyframes jit{0%,100%{transform:translate(0)}10%{transform:translate(-6px,3px)}30%{transform:translate(7px,-4px)}50%{transform:translate(-7px,-3px)}70%{transform:translate(6px,4px)}90%{transform:translate(-4px,-2px)}}
+@keyframes flipj{50%{transform:translateY(-30px) rotate(180deg)}100%{transform:rotate(360deg)}}
+@keyframes bx{0%,100%{transform:translateX(0)}25%{transform:translateX(-16px) rotate(-8deg)}50%{transform:translateX(16px) rotate(8deg)}75%{transform:translateX(-8px)}}
+@keyframes angry{0%,100%{transform:translateX(0) scale(1.15)}25%{transform:translateX(-5px) scale(1.2)}75%{transform:translateX(5px) scale(1.2)}}
+</style>
+</head>
+<body>
+<div id="scene">
+<div class="sun">☀️</div>
+<div class="cl" style="top:5%;animation-delay:-10s">☁️</div>
+<div class="cl" style="top:14%;font-size:50px;animation-delay:-40s">☁️</div>
+<div class="hill" style="top:40%;height:20%"></div>
+<div id="hud"><div><b>Jungle Safari 🌴</b><br>Janwaron ke paas mouse le jao ya touch karo aur unhe tang karo!</div><div>Tang kiye: <b id="cnt">0</b><br><button id="mute" type="button">🔊 Awaz ON</button></div></div>
+</div>
+<script>
+var sc=document.getElementById('scene'),W,H,A=[],mx=-999,my=-999,muted=false,total=0,ctx=null;
+var D=[['🦃','Gobble gobble!','shake',330,'sawtooth',1],['🐄','Mooo!','hop',140,'sawtooth',.7],['🐕','Woof woof!','bx',260,'square',1.3],['🐈','Meeeow!','flipj',700,'triangle',1.1],['🐓','Kukdoo-koo!','wob',520,'sawtooth',1],['🐸','Ribbit!','hop',200,'square',1.2],['🦉','Hoo hoo!','spinY',300,'sine',.5],['🐑','Baaaa!','zoom',400,'triangle',.8],['🦆','Quack quack!','bx',450,'square',.9],['🐒','Ooo ooo aah aah!','hop',600,'square',1.4,1]];
+function snd(f,t){if(muted)return;try{ctx=ctx||new(window.AudioContext||window.webkitAudioContext)();if(ctx.state==='suspended')ctx.resume();for(var i=0;i<2;i++){var o=ctx.createOscillator(),g=ctx.createGain(),s=ctx.currentTime+i*.18;o.type=t;o.frequency.setValueAtTime(f*(1+i*.15),s);o.frequency.exponentialRampToValueAtTime(f*.6,s+.15);g.gain.setValueAtTime(.0001,s);g.gain.exponentialRampToValueAtTime(.12,s+.02);g.gain.exponentialRampToValueAtTime(.0001,s+.16);o.connect(g);g.connect(ctx.destination);o.start(s);o.stop(s+.18)}}catch(e){}}
+function R(a,b){return a+Math.random()*(b-a)}
+function scl(y){return .55+(y/H-.5)*1.1}
+function deco(){
+  document.querySelectorAll('.o').forEach(function(e){e.remove()});
+  for(var x=-40;x<W+40;x+=R(50,90)){var d=document.createElement('div');d.className='o';d.textContent='🌳';var s=R(80,150);d.style.cssText='left:'+x+'px;top:'+(H*.5-s*.85+R(-6,18))+'px;font-size:'+s+'px;z-index:1;filter:brightness('+R(.75,1)+')';sc.appendChild(d)}
+  for(var i=0;i<16;i++){var y=R(H*.55,H*.97),b=document.createElement('div');b.className='o';b.textContent=['🌿','🌿','🌺','🍄','🌾'][i%5];b.style.cssText='left:'+R(0,W)+'px;top:'+(y-40)+'px;font-size:'+(60*scl(y))+'px;z-index:'+Math.round(y);sc.appendChild(b)}
+  [['🌴',-40,260],['🌴',W-170,230]].forEach(function(t){var d=document.createElement('div');d.className='o';d.textContent=t[0];d.style.cssText='left:'+t[1]+'px;top:'+(H*.97-t[2])+'px;font-size:'+t[2]+'px;z-index:9400;opacity:.97';sc.appendChild(d)});
+}
+function size(){W=sc.clientWidth;H=sc.clientHeight;deco();A.forEach(function(a){a.x=Math.min(a.x,W-40);a.y=a.d[6]?Math.min(Math.max(a.y,H*.3),H*.47):Math.min(Math.max(a.y,H*.55),H*.96)})}
+for(var i=0;i<12;i++){var l=document.createElement('div');l.className='leaf';l.textContent='🍃';l.style.cssText='left:'+R(0,100)+'%;animation-duration:'+R(9,18)+'s;animation-delay:-'+R(0,15)+'s';sc.appendChild(l)}
+W=sc.clientWidth;H=sc.clientHeight;
+D.forEach(function(d,i){
+  var el=document.createElement('div');el.className='a';
+  el.innerHTML='<div class="sh"></div><div class="m"><span class="em">'+d[0]+'</span></div><div class="bub"></div><div class="bd"></div>';
+  sc.appendChild(el);
+  A.push({d:d,el:el,m:el.querySelector('.m'),em:el.querySelector('.em'),bub:el.querySelector('.bub'),bd:el.querySelector('.bd'),x:R(60,W-60),y:d[6]?R(H*.3,H*.46):R(H*.56,H*.95),tx:0,ty:0,wait:R(0,2),st:'walk',annoy:0,last:0,until:0,face:1,bt:null,ph:i});
+});
+size();
+function say(a,t){a.bub.textContent=t;a.bub.classList.add('on');clearTimeout(a.bt);a.bt=setTimeout(function(){a.bub.classList.remove('on')},1100)}
+function poke(a,force){
+  var n=performance.now();if(a.st==='sleep'||(!force&&n-a.last<700))return;a.last=n;
+  a.annoy++;total++;document.getElementById('cnt').textContent=total;
+  a.em.style.animation='none';void a.em.offsetWidth;a.em.style.animation=a.d[2]+' .7s ease-in-out';
+  snd(a.d[3]*(1+a.annoy*.03),a.d[4]);
+  if(a.annoy>=10){a.st='sleep';a.until=n+3500;a.bd.textContent='😴';a.bd.classList.add('on');say(a,'Zzz... thak gaya!')}
+  else if(a.annoy>=6){a.st='chase';a.until=n+3500;a.bd.textContent='😡';a.bd.classList.add('on');say(a,a.d[1].toUpperCase()+' !!!')}
+  else{say(a,a.d[1]);a.st='flee';a.until=n+1000;var dx=a.x-mx,dy=a.y-my,L=Math.hypot(dx,dy)||1;a.tx=Math.min(W-40,Math.max(40,a.x+dx/L*170));a.ty=Math.min(a.d[6]?H*.47:H*.96,Math.max(a.d[6]?H*.3:H*.55,a.y+dy/L*(a.d[6]?60:90)))}
+}
+function hit(px,py,force){A.forEach(function(a){var s=a.d[6]?.85:scl(a.y);if(Math.hypot(px-a.x,py-(a.y-36*s))<62*s)poke(a,force)})}
+sc.addEventListener('pointermove',function(e){var r=sc.getBoundingClientRect();mx=e.clientX-r.left;my=e.clientY-r.top;hit(mx,my,false)});
+sc.addEventListener('pointerdown',function(e){var r=sc.getBoundingClientRect();mx=e.clientX-r.left;my=e.clientY-r.top;hit(mx,my,true)});
+sc.addEventListener('pointerleave',function(){mx=my=-999});
+document.getElementById('mute').onclick=function(){muted=!muted;this.textContent=muted?'🔇 Awaz OFF':'🔊 Awaz ON'};
+window.addEventListener('resize',size);
+var prev=performance.now();
+function tick(t){
+  var dt=Math.min((t-prev)/1000,.05);prev=t;
+  A.forEach(function(a){
+    var sp=45*a.d[5],moving=false;
+    if(a.st==='sleep'){if(t>a.until){a.st='walk';a.annoy=0;a.bd.classList.remove('on')}}
+    else{
+      if(a.st==='chase'){if(t>a.until){a.st='walk';a.annoy=3;a.bd.classList.remove('on');a.wait=1}else{a.tx=mx;a.ty=Math.min(a.d[6]?H*.47:H*.96,Math.max(a.d[6]?H*.3:H*.55,my));sp=130}}
+      else if(a.st==='flee'){sp=170;if(t>a.until||Math.hypot(a.tx-a.x,a.ty-a.y)<8){a.st='walk';a.wait=R(.3,1.5)}}
+      if(a.st==='walk'&&a.wait>0){a.wait-=dt}
+      else{
+        if(a.st==='walk'&&Math.hypot(a.tx-a.x,a.ty-a.y)<6){a.wait=R(.5,3);a.tx=R(50,W-50);a.ty=a.d[6]?R(H*.3,H*.46):R(H*.55,H*.96)}
+        var dx=a.tx-a.x,dy=a.ty-a.y,L=Math.hypot(dx,dy);
+        if(L>4){a.x+=dx/L*sp*dt;a.y+=dy/L*sp*dt*.7;moving=true;if(Math.abs(dx)>3)a.face=dx<0?1:-1}
+      }
+    }
+    var s=a.d[6]?.85:scl(a.y),bob=moving?-Math.abs(Math.sin(t*.012*(sp/45>2?1.6:1)+a.ph))*7*(a.d[6]?3:1):0,rot=moving?Math.sin(t*.012+a.ph)*3:0;
+    if(a.st==='chase')rot=Math.sin(t*.03)*6;
+    if(a.st==='sleep'){rot=a.face*-20;bob=8}
+    a.el.style.transform='translate('+(a.x-40)+'px,'+(a.y-80)+'px) scale('+s+')';
+    a.el.style.zIndex=Math.round(a.y);
+    a.m.style.transform='scaleX('+a.face+') translateY('+bob+'px) rotate('+rot+'deg)';
+  });
+  requestAnimationFrame(tick);
+}
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>
